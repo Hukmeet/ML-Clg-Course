@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MRE Shelf-Life Check</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #f4f5f7;
+      color: #18181b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: #ffffff;
+      border: 1px solid #e4e4e7;
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+    }
+    h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+    .sub { font-size: 13px; color: #71717a; margin: 0 0 22px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .full { grid-column: 1 / -1; }
+    label { font-size: 12.5px; color: #3f3f46; font-weight: 500; }
+    input, select {
+      padding: 9px 11px;
+      border: 1px solid #d4d4d8;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #18181b;
+      background: #fff;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+    button {
+      margin-top: 18px;
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 8px;
+      background: #18181b;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    button:hover { background: #27272a; }
+    .result {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .metric-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+    .metric-value { font-size: 24px; font-weight: 700; color: #0f172a; }
+    .divider { width: 1px; height: 42px; background: #e2e8f0; }
+    .presets {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .preset-btn {
+      margin: 0;
+      width: auto;
+      padding: 6px 10px;
+      font-size: 12px;
+      background: #f4f4f5;
+      color: #3f3f46;
+      border: 1px solid #e4e4e7;
+    }
+    .preset-btn:hover { background: #e4e4e7; color: #18181b; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>MRE Shelf-Life Estimator</h1>
+    <p class="sub">Enter storage conditions to estimate remaining days and freshness.</p>
+
+    <div class="presets">
+      <button type="button" class="preset-btn" onclick="setSample(25, 27, 50, 1, 180, 'Standard MRE Pouch', 'Entree_Meat')">Sample 1 (25°C)</button>
+      <button type="button" class="preset-btn" onclick="setSample(42, 49, 78, 5, 60, 'Standard MRE Pouch', 'Dairy_Drink_Mix')">Sample 2 (42°C)</button>
+      <button type="button" class="preset-btn" onclick="setSample(18, 21, 40, 0, 300, 'Quad-Laminate Foil Pouch', 'Fruit_Side')">Sample 3 (18°C)</button>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="avgTemp">Average Temp (°C)</label>
+        <input id="avgTemp" type="number" step="0.5" value="25" />
+      </div>
+      <div class="field">
+        <label for="maxTemp">Max Temp Spike (°C)</label>
+        <input id="maxTemp" type="number" step="0.5" value="27" />
+      </div>
+      <div class="field">
+        <label for="rh">Humidity (%)</label>
+        <input id="rh" type="number" step="1" value="50" />
+      </div>
+      <div class="field">
+        <label for="spikes">Humidity Spikes</label>
+        <input id="spikes" type="number" step="1" min="0" value="1" />
+      </div>
+      <div class="field full">
+        <label for="daysStored">Days Already Stored</label>
+        <input id="daysStored" type="number" step="1" min="0" value="180" />
+      </div>
+      <div class="field">
+        <label for="packaging">Packaging</label>
+        <select id="packaging">
+          <option value="Standard MRE Pouch" selected>Standard MRE Pouch</option>
+          <option value="Quad-Laminate Foil Pouch">Quad-Laminate Foil Pouch</option>
+          <option value="Retort Polymer Tray">Retort Polymer Tray</option>
+          <option value="Field Ration Wrapper">Field Ration Wrapper</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ration">Ration Type</label>
+        <select id="ration">
+          <option value="Entree_Meat" selected>Entree Meat</option>
+          <option value="Bakery_Item">Bakery Item</option>
+          <option value="Dairy_Drink_Mix">Dairy / Drink Mix</option>
+          <option value="Fruit_Side">Fruit Side</option>
+        </select>
+      </div>
+    </div>
+
+    <button type="button" onclick="calculate()">Estimate Shelf Life</button>
+
+    <div class="result">
+      <div>
+        <div class="metric-label">Remaining Shelf Life</div>
+        <div class="metric-value" id="daysOut">—</div>
+      </div>
+      <div class="divider"></div>
+      <div style="text-align: right;">
+        <div class="metric-label">Freshness</div>
+        <div class="metric-value" id="freshnessOut">—</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const T_REF_K = 25.0 + 273.15;
+    const T_HOT_K = 50.0 + 273.15;
+    const EA_OVER_R = Math.log(1095.0 / 30.0) / ((1.0 / T_REF_K) - (1.0 / T_HOT_K));
+    const A_PREEXP = (1.0 / 1095.0) / Math.exp(-EA_OVER_R / T_REF_K);
+
+    const PACKAGING = {
+      "Quad-Laminate Foil Pouch": 0.78,
+      "Retort Polymer Tray": 0.90,
+      "Standard MRE Pouch": 1.00,
+      "Field Ration Wrapper": 1.22
+    };
+
+    const RATION = {
+      "Entree_Meat": 1.00,
+      "Bakery_Item": 1.08,
+      "Dairy_Drink_Mix": 1.15,
+      "Fruit_Side": 0.92
+    };
+
+    function calculate() {
+      const avgTemp = parseFloat(document.getElementById("avgTemp").value) || 0;
+      const maxTemp = Math.max(avgTemp, parseFloat(document.getElementById("maxTemp").value) || avgTemp);
+      const rh = parseFloat(document.getElementById("rh").value) || 0;
+      const spikes = Math.max(0, parseInt(document.getElementById("spikes").value, 10) || 0);
+      const stored = Math.max(0, parseFloat(document.getElementById("daysStored").value) || 0);
+      const pkg = document.getElementById("packaging").value;
+      const rat = document.getElementById("ration").value;
+
+      const effTempC = avgTemp + 0.15 * Math.max(0, maxTemp - avgTemp);
+      const kBase = A_PREEXP * Math.exp(-EA_OVER_R / (effTempC + 273.15));
+      const rhMult = 1.0 + 0.0035 * Math.max(0, rh - 50.0) + 0.025 * spikes;
+      const kEff = kBase * PACKAGING[pkg] * RATION[rat] * rhMult;
+
+      const totalDays = 1.0 / Math.max(kEff, 1e-8);
+      const remainingDays = Math.min(3650, Math.max(0, totalDays - stored));
+      const freshness = Math.min(100, Math.max(0, (remainingDays / Math.max(totalDays, 1)) * 100));
+
+      document.getElementById("daysOut").textContent = remainingDays.toFixed(1) + " days";
+      document.getElementById("freshnessOut").textContent = freshness.toFixed(1) + "%";
+    }
+
+    function setSample(avgT, maxT, rh, spikes, stored, pkg, rat) {
+      document.getElementById("avgTemp").value = avgT;
+      document.getElementById("maxTemp").value = maxT;
+      document.getElementById("rh").value = rh;
+      document.getElementById("spikes").value = spikes;
+      document.getElementById("daysStored").value = stored;
+      document.getElementById("packaging").value = pkg;
+      document.getElementById("ration").value = rat;
+      calculate();
+    }
+
+    calculate();
+  </script>
+</body>
+</html>
